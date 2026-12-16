@@ -29,6 +29,23 @@ ${ramps.map(light).join('\n')}
 .agp-d marker path{fill:var(--text-muted,#999)!important;stroke:var(--text-muted,#999)!important}
 .agp-d .cluster rect{fill:transparent!important;stroke:var(--border-strong,#ccc)!important;stroke-dasharray:4 4}
 .agp-d .cluster-label,.agp-d .cluster-label p,.agp-d .cluster-label span{color:var(--text-secondary,#666)!important;font-size:13px}
+.agp-d.agp-seq text.actor,.agp-d.agp-seq text.actor tspan{fill:var(--t)!important;font-size:15px!important;font-weight:500}
+.agp-d.agp-seq rect.actor{fill:var(--f)!important;stroke:var(--s)!important;stroke-width:1.5px!important;rx:8px;ry:8px}
+.agp-d.agp-seq .actor-man circle,.agp-d.agp-seq .actor-man line{fill:var(--f)!important;stroke:var(--s)!important;stroke-width:2px!important}
+.agp-d.agp-seq .actor-man text,.agp-d.agp-seq .actor-man text tspan{fill:var(--text-primary,#222)!important;font-size:15px!important;font-weight:500}
+.agp-d.agp-seq line.actor-line,.agp-d.agp-seq .actor-line{stroke:var(--border-strong,#bbb)!important;stroke-width:1.5px!important;stroke-dasharray:3 4}
+.agp-d.agp-seq .messageText{fill:var(--text-primary,#222)!important;stroke:none!important;font-size:14px!important}
+.agp-d.agp-seq .messageLine0,.agp-d.agp-seq .messageLine1{stroke:var(--text-secondary,#555)!important;stroke-width:1.5px!important}
+.agp-d.agp-seq marker path,.agp-d.agp-seq #arrowhead path,.agp-d.agp-seq [id$="arrowhead"] path{fill:var(--text-secondary,#555)!important;stroke:var(--text-secondary,#555)!important}
+.agp-d.agp-seq marker circle{fill:var(--text-primary,#222)!important;stroke:none!important}
+.agp-d.agp-seq .sequenceNumber{fill:var(--surface-1,#fff)!important;font-size:11px!important;font-weight:600}
+.agp-d.agp-seq .loopLine{stroke:var(--text-muted,#999)!important;stroke-width:1.5px!important;stroke-dasharray:5 4!important;fill:none!important}
+.agp-d.agp-seq .labelBox{fill:var(--text-primary,#222)!important;stroke:none!important}
+.agp-d.agp-seq .labelText,.agp-d.agp-seq .labelText tspan{fill:var(--surface-1,#fff)!important;font-size:13px!important;font-weight:600}
+.agp-d.agp-seq .loopText,.agp-d.agp-seq .loopText tspan,.agp-d.agp-seq .sectionTitle,.agp-d.agp-seq .sectionTitle tspan{fill:var(--text-primary,#222)!important;font-size:13px!important;font-weight:500;font-style:italic}
+.agp-d.agp-seq rect.note{fill:var(--surface-2,#f3f3f3)!important;stroke:var(--border-strong,#bbb)!important}
+.agp-d.agp-seq .noteText,.agp-d.agp-seq .noteText tspan{fill:var(--text-primary,#222)!important;font-size:13px!important}
+.agp-d.agp-seq .activation0,.agp-d.agp-seq .activation1,.agp-d.agp-seq .activation2{fill:var(--surface-2,#f3f3f3)!important;stroke:var(--text-muted,#999)!important}
 .agp-d.agp-z{display:block;padding:4px 0}
 .agp-zt{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-bottom:6px}
 .agp-zt button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid var(--border,#ddd);border-radius:8px;background:var(--surface-1,#fff);color:var(--text-secondary,#666);cursor:pointer}
@@ -53,6 +70,11 @@ mermaid.initialize({
   flowchart: {
     padding: 14, nodeSpacing: 26, rankSpacing: 40, curve: 'basis', htmlLabels: true,
     wrappingWidth: 190, useMaxWidth: true, subGraphTitleMargin: { top: 4, bottom: 14 },
+  },
+  sequence: {
+    mirrorActors: false, showSequenceNumbers: false, wrap: true, width: 130, height: 46,
+    actorMargin: 40, boxMargin: 12, boxTextMargin: 6, noteMargin: 12, messageMargin: 44,
+    messageFontSize: 14, actorFontSize: 15, noteFontSize: 13, useMaxWidth: true,
   },
   themeVariables: { fontSize: '15px', fontFamily: '"anthropic-sans", sans-serif' },
 });
@@ -223,6 +245,18 @@ for (const [i, el] of blocks.entries()) {
       if (!r || !l) return;
       l.setAttribute('transform', `translate(${+r.getAttribute('x') + 10}, ${+r.getAttribute('y') + 4})`);
     });
+    // Sequence diagrams: give each person or system its own colour, top and bottom alike.
+    const seq = box.querySelector('svg[aria-roledescription="sequence"]');
+    if (seq) {
+      box.classList.add('agp-seq');
+      const names = [];
+      seq.querySelectorAll('rect.actor, g.actor-man').forEach((el) => {
+        const name = el.getAttribute('name') || el.parentNode.getAttribute('name') || '';
+        if (!names.includes(name)) names.push(name);
+        const g = el.tagName === 'rect' ? el.parentNode : el;
+        g.classList.add(`agp-c${names.indexOf(name) % ramps.length}`);
+      });
+    }
     if (zoom) addZoom(box);
   } catch (e) {
     box.textContent = 'Diagram could not be drawn: ' + (e?.message ?? e);
