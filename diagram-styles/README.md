@@ -23,6 +23,13 @@ One ES module that loads Mermaid, adds a clean style built on the host's CSS var
 - Mobile first: `LR` and `RL` flows are drawn top-down, boxes wrap at about 200 px and the
   diagram keeps its natural width, so text keeps its size on a phone.
 
+## Sequence diagrams
+
+Start the block with `sequenceDiagram`. Each person or system gets its own colour ramp, message
+text uses the host's main text colour, `alt`/`loop` boxes get a solid label tab and readable
+conditions, and the names are drawn once at the top (no mirrored row at the bottom), so the
+diagram stays short on a phone.
+
 ## Zoom mode
 
 Add `data-zoom` to a block to draw it in a zoomable viewer:
