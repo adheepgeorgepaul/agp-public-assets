@@ -3,7 +3,7 @@ import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.e
 const css = `
 .agp-d{padding:8px 0}
 .agp-d{display:flex;justify-content:center}
-.agp-d svg{max-width:min(100%,420px)!important;height:auto}
+.agp-d svg{height:auto}
 .agp-d .nodeLabel{max-width:200px;white-space:normal!important;overflow-wrap:anywhere}
 .agp-d .node rect,.agp-d .node polygon,.agp-d .node path,.agp-d .node circle{fill:var(--surface-2,#fff)!important;stroke:var(--border-strong,#bbb)!important;stroke-width:1px!important}
 .agp-d .node.now rect,.agp-d .node.now polygon,.agp-d .node.now path{fill:var(--bg-accent,#E1F5EE)!important;stroke:var(--border-accent,#0F6E56)!important;stroke-width:1.5px!important}
