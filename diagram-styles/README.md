@@ -13,7 +13,10 @@ One ES module that loads Mermaid, adds a clean style built on the host's CSS var
 ```
 
 - `<b>` is the box title, `<i>` the plain-words note under it.
-- `:::now` marks the box to start from (accent colour). `classDef now` is added for you.
+- Each box gets its own colour from six soft ramps (light and dark mode). `:::now` gives the box to
+  start from a thicker border; `classDef now` is added for you.
+- Group titles sit in the top-left corner and arrow labels get a solid background, so arrows
+  don't run through text.
 - Up to two diagrams per widget; each block is drawn in its place.
 - Mobile first: `LR` and `RL` flows are drawn top-down, boxes wrap at about 200 px and the
   diagram keeps its natural width, so text keeps its size on a phone.
