@@ -21,6 +21,19 @@ One ES module that loads Mermaid, adds a clean style built on the host's CSS var
 - Mobile first: `LR` and `RL` flows are drawn top-down, boxes wrap at about 200 px and the
   diagram keeps its natural width, so text keeps its size on a phone.
 
+## Zoom mode
+
+Add `data-zoom` to a block to draw it in a zoomable viewer:
+`<script type="text/x-mermaid" data-zoom>`. Without it the diagram looks exactly as above.
+
+- A bordered box, 420 px tall (720 px with the taller toggle), that scrolls inside itself.
+- Top-right toolbar: hand tool (on by default), zoom out, percent, zoom in, reset, taller viewer.
+- Hand tool on: drag with a finger or the mouse to move, pinch with two fingers to zoom. Off: the
+  box scrolls normally, so the chat can scroll past it.
+- Ctrl (or Cmd) + wheel zooms around the pointer on desktop. Zoom runs from 50 to 300 percent.
+- Colours come from the host's CSS variables; icons are inline Tabler outline shapes, so no icon
+  font is needed. No fixed positioning or fullscreen, which the widget frame forbids.
+
 Change the style by editing `diagram.js`, then point skills at the new commit. A commit link never
 changes, so old diagrams keep their look; `@main` would pick up changes but jsDelivr caches it for
 hours.

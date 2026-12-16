@@ -29,6 +29,18 @@ ${ramps.map(light).join('\n')}
 .agp-d marker path{fill:var(--text-muted,#999)!important;stroke:var(--text-muted,#999)!important}
 .agp-d .cluster rect{fill:transparent!important;stroke:var(--border-strong,#ccc)!important;stroke-dasharray:4 4}
 .agp-d .cluster-label,.agp-d .cluster-label p,.agp-d .cluster-label span{color:var(--text-secondary,#666)!important;font-size:13px}
+.agp-d.agp-z{display:block;padding:4px 0}
+.agp-zt{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-bottom:6px}
+.agp-zt button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid var(--border,#ddd);border-radius:8px;background:var(--surface-1,#fff);color:var(--text-secondary,#666);cursor:pointer}
+.agp-zt button[aria-pressed="true"]{border-color:var(--border-strong,#bbb);background:var(--surface-2,#f3f3f3);color:var(--text-primary,#222)}
+.agp-zt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.agp-zp{min-width:44px;text-align:center;font-size:13px;color:var(--text-secondary,#666);font-variant-numeric:tabular-nums}
+.agp-zv{height:420px;overflow:auto;border:1px solid var(--border,#ddd);border-radius:10px}
+.agp-zv.tall{height:720px}
+.agp-zv.hand{touch-action:none;cursor:grab}
+.agp-zv.hand.drag{cursor:grabbing}
+.agp-zc{width:max-content;min-width:100%;box-sizing:border-box;padding:12px;display:flex;justify-content:center}
+.agp-zc svg{max-width:none!important;height:auto;user-select:none}
 `;
 document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
 
@@ -45,6 +57,139 @@ mermaid.initialize({
   themeVariables: { fontSize: '15px', fontFamily: '"anthropic-sans", sans-serif' },
 });
 
+// Zoom mode, switched on per diagram with <script type="text/x-mermaid" data-zoom>.
+// Without the marker nothing below runs, so plain diagrams look exactly as before.
+// Icons are Tabler outline shapes (MIT), drawn inline so the widget needs no icon font.
+const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const icons = {
+  hand: icon('<path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5"/><path d="M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/>'),
+  minus: icon('<path d="M5 12l14 0"/>'),
+  plus: icon('<path d="M12 5l0 14"/><path d="M5 12l14 0"/>'),
+  reset: icon('<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>'),
+  taller: icon('<path d="M16 4l4 0l0 4"/><path d="M14 10l6 -6"/><path d="M8 20l-4 0l0 -4"/><path d="M4 20l6 -6"/>'),
+  shorter: icon('<path d="M5 9l4 0l0 -4"/><path d="M3 3l6 6"/><path d="M5 15l4 0l0 4"/><path d="M3 21l6 -6"/><path d="M19 9l-4 0l0 -4"/><path d="M15 9l6 -6"/><path d="M19 15l-4 0l0 4"/><path d="M15 15l6 6"/>'),
+};
+const MIN = 0.5, MAX = 3, STEP = 0.25;
+
+function addZoom(box) {
+  const svg = box.querySelector('svg');
+  const base = +(svg?.getAttribute('viewBox') || '').trim().split(/[\s,]+/)[2];
+  if (!base) return;
+  box.classList.add('agp-z');
+  box.innerHTML = '';
+  const bar = document.createElement('div');
+  bar.className = 'agp-zt';
+  const btn = (name, label, pressed) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = icons[name];
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed));
+    return b;
+  };
+  const handB = btn('hand', 'Drag to move (turn off to scroll the chat)', true);
+  const minusB = btn('minus', 'Zoom out');
+  const pct = document.createElement('span');
+  pct.className = 'agp-zp';
+  const plusB = btn('plus', 'Zoom in');
+  const resetB = btn('reset', 'Reset zoom');
+  const tallB = btn('taller', 'Taller viewer', false);
+  bar.append(handB, minusB, pct, plusB, resetB, tallB);
+  const view = document.createElement('div');
+  view.className = 'agp-zv hand';
+  const content = document.createElement('div');
+  content.className = 'agp-zc';
+  content.append(svg);
+  view.append(content);
+  box.append(bar, view);
+  svg.removeAttribute('width');
+  svg.removeAttribute('height');
+
+  let scale = 1;
+  // Zoom to `next`, keeping the diagram point under (x, y) in place; default is the viewer's centre.
+  const setScale = (next, x, y) => {
+    next = Math.min(MAX, Math.max(MIN, Math.round(next * 100) / 100));
+    const v = view.getBoundingClientRect();
+    if (x === undefined) { x = v.left + v.width / 2; y = v.top + v.height / 2; }
+    const before = svg.getBoundingClientRect();
+    const fx = before.width ? (x - before.left) / before.width : 0.5;
+    const fy = before.height ? (y - before.top) / before.height : 0.5;
+    scale = next;
+    svg.setAttribute('width', String(base * scale));
+    const after = svg.getBoundingClientRect();
+    view.scrollLeft += after.left + fx * after.width - x;
+    view.scrollTop += after.top + fy * after.height - y;
+    pct.textContent = `${Math.round(scale * 100)}%`;
+    minusB.disabled = scale <= MIN;
+    plusB.disabled = scale >= MAX;
+  };
+  setScale(1);
+  view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
+  view.scrollTop = 0;
+
+  minusB.onclick = () => setScale(scale - STEP);
+  plusB.onclick = () => setScale(scale + STEP);
+  resetB.onclick = () => { setScale(1); view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2; view.scrollTop = 0; };
+  handB.onclick = () => {
+    const on = view.classList.toggle('hand');
+    handB.setAttribute('aria-pressed', String(on));
+  };
+  tallB.onclick = () => {
+    const tall = view.classList.toggle('tall');
+    tallB.setAttribute('aria-pressed', String(tall));
+    tallB.innerHTML = tall ? icons.shorter : icons.taller;
+    tallB.setAttribute('aria-label', tall ? 'Shorter viewer' : 'Taller viewer');
+    tallB.title = tallB.getAttribute('aria-label');
+  };
+
+  // Desktop: ctrl (or cmd) + wheel zooms around the pointer; a plain wheel still scrolls.
+  view.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setScale(scale * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);
+  }, { passive: false });
+
+  // Hand tool: one finger or the mouse drags, two fingers pinch. Off: the page scrolls as usual.
+  const pts = new Map();
+  let pinch = null;
+  const mid = () => {
+    const [a, b] = [...pts.values()];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+  };
+  view.addEventListener('pointerdown', (e) => {
+    if (!view.classList.contains('hand') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    view.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { const m = mid(); pinch = { d: m.d, s: scale }; }
+    view.classList.add('drag');
+  });
+  view.addEventListener('pointermove', (e) => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    e.preventDefault();
+    if (pts.size === 1) {
+      view.scrollLeft -= e.clientX - p.x;
+      view.scrollTop -= e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+    } else if (pts.size === 2 && pinch) {
+      const before = mid();
+      p.x = e.clientX; p.y = e.clientY;
+      const now = mid();
+      view.scrollLeft -= now.x - before.x;
+      view.scrollTop -= now.y - before.y;
+      setScale(pinch.s * (now.d / pinch.d), now.x, now.y);
+    }
+  });
+  const up = (e) => {
+    if (!pts.delete(e.pointerId)) return;
+    if (pts.size < 2) pinch = null;
+    if (!pts.size) view.classList.remove('drag');
+  };
+  view.addEventListener('pointerup', up);
+  view.addEventListener('pointercancel', up);
+}
+
 const blocks = [...document.querySelectorAll('script[type="text/x-mermaid"]')];
 for (const [i, el] of blocks.entries()) {
   let src = el.textContent.trim();
@@ -53,6 +198,7 @@ for (const [i, el] of blocks.entries()) {
   // Put the note on its own line, so Mermaid measures the box at its real height.
   src = src.replace(/<\/b>\s*<i>/g, '</b><br/><i>');
   if (src.includes(':::now') && !/classDef\s+now/.test(src)) src += '\n  classDef now stroke-width:2px;';
+  const zoom = el.hasAttribute('data-zoom');
   const box = document.createElement('div');
   box.className = 'agp-d';
   el.replaceWith(box);
@@ -68,6 +214,7 @@ for (const [i, el] of blocks.entries()) {
       if (!r || !l) return;
       l.setAttribute('transform', `translate(${+r.getAttribute('x') + 10}, ${+r.getAttribute('y') + 4})`);
     });
+    if (zoom) addZoom(box);
   } catch (e) {
     box.textContent = 'Diagram could not be drawn: ' + (e?.message ?? e);
   }
