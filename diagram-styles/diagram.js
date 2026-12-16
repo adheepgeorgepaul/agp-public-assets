@@ -193,6 +193,15 @@ function addZoom(box) {
 const blocks = [...document.querySelectorAll('script[type="text/x-mermaid"]')];
 for (const [i, el] of blocks.entries()) {
   let src = el.textContent.trim();
+  // Short form, so the model writes fewer tokens: no header line means flowchart TD,
+  // and a box label "Title|note" means a bold title with a note under it.
+  if (!/^\s*(flowchart|graph|sequenceDiagram|stateDiagram|classDiagram|erDiagram|%%|---)/.test(src)) src = 'flowchart TD\n' + src;
+  if (/^\s*(flowchart|graph)\b/.test(src)) {
+    src = src.split('\n').map((line) => /^\s*subgraph\b/.test(line) ? line : line.replace(
+      /([[({])"([^"<|]+)(?:\|([^"<]*))?"(?=[\])}])/g,
+      (_, open, title, note) => `${open}"<b>${title}</b>${note ? `<i>${note}</i>` : ''}"`,
+    )).join('\n');
+  }
   // Mobile first: side-by-side flows shrink text to unreadable on a phone, so stack them top-down.
   src = src.replace(/^(\s*(?:flowchart|graph))\s+(?:LR|RL)\b/, '$1 TD');
   // Put the note on its own line, so Mermaid measures the box at its real height.

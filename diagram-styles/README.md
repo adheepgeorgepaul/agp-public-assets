@@ -12,6 +12,8 @@ One ES module that loads Mermaid, adds a clean style built on the host's CSS var
 <script type="module" src="https://cdn.jsdelivr.net/gh/adheepgeorgepaul/agp-public-assets@498c447/diagram-styles/diagram.js"></script>
 ```
 
+- Short form: `A["Title|note"]` is the same as `<b>Title</b><i>note</i>`, and a block with no
+  `flowchart` line is drawn as `flowchart TD`. The long form still works.
 - `<b>` is the box title, `<i>` the plain-words note under it.
 - Each box gets its own colour from six soft ramps (light and dark mode). `:::now` gives the box to
   start from a thicker border; `classDef now` is added for you.
